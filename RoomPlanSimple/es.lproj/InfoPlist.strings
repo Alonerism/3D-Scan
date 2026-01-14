@@ -9,5 +9,5 @@
 
 "NSLocationWhenInUseUsageDescription" = "El acceso a la ubicación es necesario para rastrear la intensidad de señal WiFi durante el escaneo de habitaciones. Esto permite mapear la cobertura WiFi en todo el espacio escaneado. Tus datos de ubicación solo se usan localmente y no se comparten.";
 
-"CFBundleDisplayName" = "RoomPlan";
+"CFBundleDisplayName" = "Sentinel";
 "CFBundleName" = "RoomPlanSimple";

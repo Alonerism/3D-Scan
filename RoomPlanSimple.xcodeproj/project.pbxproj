@@ -41,6 +41,9 @@
 		CC000001DEADBEEF00000024 /* SavedRoomMeasurementsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC000002DEADBEEF00000024 /* SavedRoomMeasurementsViewController.swift */; };
 		CC000001DEADBEEF00000025 /* MeasurementDetailViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC000002DEADBEEF00000025 /* MeasurementDetailViewController.swift */; };
 		CC000001DEADBEEF00000026 /* SavedMeasurementDetailViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC000002DEADBEEF00000026 /* SavedMeasurementDetailViewController.swift */; };
+		CC000001DEADBEEF00000027 /* HumanDetectionConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC000002DEADBEEF00000027 /* HumanDetectionConfig.swift */; };
+		CC000001DEADBEEF00000028 /* HumanDetectionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC000002DEADBEEF00000028 /* HumanDetectionManager.swift */; };
+		CC000001DEADBEEF00000029 /* HumanIndicatorRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC000002DEADBEEF00000029 /* HumanIndicatorRenderer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -115,6 +118,9 @@
 		CC000002DEADBEEF00000024 /* SavedRoomMeasurementsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedRoomMeasurementsViewController.swift; sourceTree = "<group>"; };
 		CC000002DEADBEEF00000025 /* MeasurementDetailViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeasurementDetailViewController.swift; sourceTree = "<group>"; };
 		CC000002DEADBEEF00000026 /* SavedMeasurementDetailViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedMeasurementDetailViewController.swift; sourceTree = "<group>"; };
+		CC000002DEADBEEF00000027 /* HumanDetectionConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HumanDetectionConfig.swift; sourceTree = "<group>"; };
+		CC000002DEADBEEF00000028 /* HumanDetectionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HumanDetectionManager.swift; sourceTree = "<group>"; };
+		CC000002DEADBEEF00000029 /* HumanIndicatorRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HumanIndicatorRenderer.swift; sourceTree = "<group>"; };
 		CD4891E2C9F3F7012DE25B49 /* LICENSE.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = LICENSE.txt; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -212,6 +218,9 @@
 				CC000002DEADBEEF00000024 /* SavedRoomMeasurementsViewController.swift */,
 				CC000002DEADBEEF00000025 /* MeasurementDetailViewController.swift */,
 				CC000002DEADBEEF00000026 /* SavedMeasurementDetailViewController.swift */,
+				CC000002DEADBEEF00000027 /* HumanDetectionConfig.swift */,
+				CC000002DEADBEEF00000028 /* HumanDetectionManager.swift */,
+				CC000002DEADBEEF00000029 /* HumanIndicatorRenderer.swift */,
 				CC000003DEADBEEF00000015 /* Localizable.strings */,
 				CC000003DEADBEEF00000016 /* InfoPlist.strings */,
 				ACEF94B62820AD2300776A9D /* Main.storyboard */,
@@ -424,6 +433,9 @@
 				CC000001DEADBEEF00000024 /* SavedRoomMeasurementsViewController.swift in Sources */,
 				CC000001DEADBEEF00000025 /* MeasurementDetailViewController.swift in Sources */,
 				CC000001DEADBEEF00000026 /* SavedMeasurementDetailViewController.swift in Sources */,
+				CC000001DEADBEEF00000027 /* HumanDetectionConfig.swift in Sources */,
+				CC000001DEADBEEF00000028 /* HumanDetectionManager.swift in Sources */,
+				CC000001DEADBEEF00000029 /* HumanIndicatorRenderer.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -739,7 +751,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = RoomPlanSimple/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
-				INFOPLIST_KEY_NSCameraUsageDescription = "RoomCaptureView Requires Camera Access";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Camera access is required for room scanning using LiDAR and for capturing reference photos.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Location access is required to track WiFi signal strength during room scanning. This data is stored locally and not shared.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UIMainStoryboardFile = Main;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -750,7 +763,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.1;
-				PRODUCT_BUNDLE_IDENTIFIER = trahe.eu.RoomPlanSimple.local;
+				PRODUCT_BUNDLE_IDENTIFIER = trahe.eu.RoomPlanSimple.simple;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = iphoneos;
@@ -773,7 +786,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = RoomPlanSimple/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
-				INFOPLIST_KEY_NSCameraUsageDescription = "RoomCaptureView Requires Camera Access";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Camera access is required for room scanning using LiDAR and for capturing reference photos.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Location access is required to track WiFi signal strength during room scanning. This data is stored locally and not shared.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UIMainStoryboardFile = Main;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -784,7 +798,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.1;
-				PRODUCT_BUNDLE_IDENTIFIER = trahe.eu.RoomPlanSimple.local;
+				PRODUCT_BUNDLE_IDENTIFIER = trahe.eu.RoomPlanSimple.simple;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = iphoneos;

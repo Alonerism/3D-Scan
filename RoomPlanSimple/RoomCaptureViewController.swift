@@ -8,6 +8,7 @@ The sample app's main view controller that manages the scanning process.
 import UIKit
 import RoomPlan
 import AudioToolbox
+import ARKit
 
 // MARK: - RoomCaptureViewController
 
@@ -49,6 +50,11 @@ class RoomCaptureViewController: UIViewController, RoomCaptureViewDelegate, Room
     private var wifiToggleButton: UIButton?
     private var wifiStatusLabel: UILabel?
 
+    // Human detection (Defense/Security PoC)
+    private let humanDetectionManager = HumanDetectionManager()
+    private var humanOverlayView: HumanDetectionOverlayView?
+    private var humanDetectionDisplayLink: CADisplayLink?
+
     // Export manager (Issue #14 refactoring)
     private lazy var exportManager = RoomExportManager(
         presentingViewController: self,
@@ -64,6 +70,7 @@ class RoomCaptureViewController: UIViewController, RoomCaptureViewDelegate, Room
         setupDebugPanel()
         setupPhotoButton()
         setupWifiToggle()
+        setupHumanDetection()
         HapticFeedbackManager.shared.prepareGenerators()
 
         // Listen for WiFi permission granted notification
@@ -320,6 +327,99 @@ class RoomCaptureViewController: UIViewController, RoomCaptureViewDelegate, Room
         }
     }
 
+    // MARK: - Human Detection Setup (Defense/Security PoC)
+
+    private func setupHumanDetection() {
+        // Create overlay view for human detection indicators
+        let overlay = HumanDetectionOverlayView()
+        overlay.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(overlay)
+
+        NSLayoutConstraint.activate([
+            overlay.topAnchor.constraint(equalTo: view.topAnchor),
+            overlay.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            overlay.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            overlay.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+
+        humanOverlayView = overlay
+
+        // Configure toggle callback
+        overlay.onToggle = { [weak self] in
+            self?.toggleHumanDetection()
+        }
+        
+        // Configure debug toggle callback
+        overlay.onDebugToggle = { [weak self] in
+            self?.humanDetectionManager.toggleDebugOverlay()
+        }
+
+        // Configure human detection manager callback
+        humanDetectionManager.onHumansUpdated = { [weak self] humans in
+            guard let self = self else { return }
+            self.humanOverlayView?.updateIndicators(for: humans, in: nil)
+            self.humanOverlayView?.updateStatus(self.humanDetectionManager.summary)
+        }
+    }
+    
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // Update view size for coordinate conversion
+        humanDetectionManager.setViewSize(view.bounds.size)
+    }
+
+    @objc private func toggleHumanDetection() {
+        humanDetectionManager.toggle()
+        humanOverlayView?.isEnabled = humanDetectionManager.isEnabled
+
+        if humanDetectionManager.isEnabled && isScanning {
+            startHumanDetectionLoop()
+        } else {
+            stopHumanDetectionLoop()
+            humanOverlayView?.clearIndicators()
+        }
+
+        HapticFeedbackManager.shared.objectDetected()
+
+        #if DEBUG
+        debugPanel?.append("Human Detection: \(humanDetectionManager.isEnabled ? "ON" : "OFF")")
+        #endif
+    }
+
+    /// Start the display link that feeds camera frames to human detection
+    private func startHumanDetectionLoop() {
+        guard humanDetectionDisplayLink == nil else { return }
+
+        let displayLink = CADisplayLink(target: self, selector: #selector(humanDetectionFrameTick))
+        displayLink.preferredFrameRateRange = CAFrameRateRange(minimum: 10, maximum: 30, preferred: 15)
+        displayLink.add(to: .main, forMode: .common)
+        humanDetectionDisplayLink = displayLink
+    }
+
+    /// Stop the display link
+    private func stopHumanDetectionLoop() {
+        humanDetectionDisplayLink?.invalidate()
+        humanDetectionDisplayLink = nil
+    }
+
+    /// Called by display link to process current AR frame
+    @objc private func humanDetectionFrameTick() {
+        guard humanDetectionManager.isEnabled,
+              isScanning else { return }
+        
+        guard let arSession = roomCaptureView?.captureSession.arSession else {
+            print("⚠️ No AR session available")
+            return
+        }
+        
+        guard let frame = arSession.currentFrame else {
+            print("⚠️ No current frame available")
+            return
+        }
+
+        humanDetectionManager.processARFrame(frame)
+    }
+
     private func cleanupResources() {
         finalResults = nil
         captureError = nil
@@ -329,6 +429,11 @@ class RoomCaptureViewController: UIViewController, RoomCaptureViewDelegate, Room
         photoCaptureManager.stopSession()
         wifiSignalManager.stopSampling()
         wifiSignalManager.clearSamples()
+
+        // Clean up human detection
+        stopHumanDetectionLoop()
+        humanDetectionManager.stopDetection()
+        humanOverlayView?.clearIndicators()
     }
 
     private func updatePhotoCount() {
@@ -390,6 +495,11 @@ class RoomCaptureViewController: UIViewController, RoomCaptureViewDelegate, Room
             wifiSignalManager.startSampling()
         }
 
+        // Start human detection if enabled
+        if humanDetectionManager.isEnabled {
+            startHumanDetectionLoop()
+        }
+
         updateNavBar(isScanning: true)
     }
 
@@ -399,6 +509,10 @@ class RoomCaptureViewController: UIViewController, RoomCaptureViewDelegate, Room
         roomCaptureView?.captureSession.stop()
         photoCaptureManager.stopSession()
         wifiSignalManager.stopSampling()
+
+        // Stop human detection
+        stopHumanDetectionLoop()
+
         updateNavBar(isScanning: false)
     }
 

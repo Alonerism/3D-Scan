@@ -7,5 +7,5 @@
 
 "NSLocationWhenInUseUsageDescription" = "Доступ к геолокации требуется для отслеживания силы сигнала WiFi во время сканирования. Это позволяет создать карту покрытия WiFi. Данные о местоположении используются только локально и не передаются.";
 
-"CFBundleDisplayName" = "RoomPlan";
+"CFBundleDisplayName" = "Sentinel";
 "CFBundleName" = "RoomPlan";

@@ -9,5 +9,5 @@
 
 "NSLocationWhenInUseUsageDescription" = "L'accès à la localisation est requis pour suivre l'intensité du signal WiFi pendant le scan de pièce. Cela permet de cartographier la couverture WiFi dans tout l'espace scanné. Vos données de localisation sont uniquement utilisées localement et ne sont pas partagées.";
 
-"CFBundleDisplayName" = "RoomPlan";
+"CFBundleDisplayName" = "Sentinel";
 "CFBundleName" = "RoomPlanSimple";

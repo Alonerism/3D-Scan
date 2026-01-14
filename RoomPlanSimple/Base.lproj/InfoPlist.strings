@@ -9,5 +9,5 @@
 
 "NSLocationWhenInUseUsageDescription" = "Location access is required to track WiFi signal strength during room scanning. This allows mapping WiFi coverage throughout the scanned space. Your location data is only used locally and is not shared.";
 
-"CFBundleDisplayName" = "RoomPlan";
-"CFBundleName" = "RoomPlanSimple";
+"CFBundleDisplayName" = "Sentinel";
+"CFBundleName" = "Sentinel";

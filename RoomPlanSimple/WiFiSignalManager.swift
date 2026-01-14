@@ -2,13 +2,27 @@
 See LICENSE folder for this sample's licensing information.
 
 Abstract:
-Manages WiFi signal strength sampling during room scanning.
+Manages WiFi signal quality sampling during room scanning.
+
+IMPORTANT: Apple restricts WiFi access on personal developer accounts.
+- We can ONLY access the currently connected network
+- Real RSSI requires private APIs or enterprise entitlements
+- We use network latency as a proxy for signal quality (legitimate approach)
+
+This implementation:
+1. Reads connected network info (SSID/BSSID) via NEHotspotNetwork
+2. Measures network latency via ping to estimate signal quality
+3. Attaches samples to 3D positions from RoomPlan
+4. Stores samples for later replay/visualization
 */
 
 import Foundation
 import CoreLocation
 import NetworkExtension
 import SystemConfiguration.CaptiveNetwork
+import Network
+
+// MARK: - WiFi Sample Model
 
 /// Represents a single WiFi signal measurement at a specific location
 struct WiFiSample: Codable, Sendable {
@@ -16,7 +30,8 @@ struct WiFiSample: Codable, Sendable {
     let timestamp: Date
     let ssid: String?
     let bssid: String?
-    let rssi: Int  // Signal strength in dBm (-30 excellent to -90 poor)
+    let signalQuality: SignalQuality
+    let latencyMs: Double?  // Network latency in milliseconds (our measurable proxy)
     let position: Position
 
     struct Position: Codable, Sendable {
@@ -25,18 +40,13 @@ struct WiFiSample: Codable, Sendable {
         let z: Float
     }
 
-    /// Signal quality category
-    var signalQuality: SignalQuality {
-        switch rssi {
-        case -50...0: return .excellent
-        case -60..<(-50): return .good
-        case -70..<(-60): return .fair
-        default: return .poor
-        }
-    }
-
-    enum SignalQuality: String, Codable {
-        case excellent, good, fair, poor
+    /// Signal quality derived from latency measurement
+    /// This is what we CAN actually measure without private APIs
+    enum SignalQuality: String, Codable, CaseIterable {
+        case excellent  // < 20ms latency
+        case good       // 20-50ms
+        case fair       // 50-100ms
+        case poor       // > 100ms or unreachable
 
         var color: String {
             switch self {
@@ -46,10 +56,36 @@ struct WiFiSample: Codable, Sendable {
             case .poor: return "red"
             }
         }
+
+        /// Estimated RSSI for visualization (not real data!)
+        var estimatedRSSI: Int {
+            switch self {
+            case .excellent: return -45
+            case .good: return -55
+            case .fair: return -70
+            case .poor: return -85
+            }
+        }
+
+        static func from(latencyMs: Double?) -> SignalQuality {
+            guard let latency = latencyMs else { return .poor }
+            switch latency {
+            case ..<20: return .excellent
+            case 20..<50: return .good
+            case 50..<100: return .fair
+            default: return .poor
+            }
+        }
     }
+
+    // Legacy compatibility: expose rssi as estimated value
+    var rssi: Int { signalQuality.estimatedRSSI }
 }
 
-/// Manages WiFi signal sampling during room scanning
+// MARK: - WiFi Signal Manager
+
+/// Manages WiFi signal quality sampling during room scanning
+/// Uses network latency as a proxy for signal strength (Apple-approved approach)
 @MainActor
 final class WiFiSignalManager: NSObject, ObservableObject {
 
@@ -57,8 +93,9 @@ final class WiFiSignalManager: NSObject, ObservableObject {
 
     @Published var isEnabled: Bool = false
     @Published var isAuthorized: Bool = false
-    @Published var currentRSSI: Int?
+    @Published var currentQuality: WiFiSample.SignalQuality?
     @Published var currentSSID: String?
+    @Published var currentLatencyMs: Double?
     @Published var sampleCount: Int = 0
 
     // MARK: - Private Properties
@@ -67,7 +104,14 @@ final class WiFiSignalManager: NSObject, ObservableObject {
     private var locationManager: CLLocationManager?
     private var samplingTimer: Timer?
     private var currentPosition: SIMD3<Float> = .zero
-    private var pendingEnable: Bool = false  // True when waiting for permission to enable
+    private var pendingEnable: Bool = false
+
+    // Network monitoring
+    private var networkMonitor: NWPathMonitor?
+    private let monitorQueue = DispatchQueue(label: "com.roomplan.wifi.monitor")
+
+    // Latency measurement
+    private var latencyMeasurer: LatencyMeasurer?
 
     private let samplingInterval: TimeInterval = 2.0  // Sample every 2 seconds
 
@@ -76,17 +120,23 @@ final class WiFiSignalManager: NSObject, ObservableObject {
     override init() {
         super.init()
         setupLocationManager()
+        setupNetworkMonitor()
+        latencyMeasurer = LatencyMeasurer()
+    }
+
+    deinit {
+        networkMonitor?.cancel()
     }
 
     // MARK: - Public API
 
-    /// Request location permission (required for WiFi info)
+    /// Request location permission (required for WiFi network info)
     func requestPermission() {
-        pendingEnable = true  // Mark that we should enable after permission granted
+        pendingEnable = true
         locationManager?.requestWhenInUseAuthorization()
     }
 
-    /// Start sampling WiFi signal
+    /// Start sampling WiFi signal quality
     func startSampling() {
         guard isEnabled && isAuthorized else { return }
 
@@ -110,7 +160,7 @@ final class WiFiSignalManager: NSObject, ObservableObject {
         samplingTimer = nil
     }
 
-    /// Update the current device position (call from RoomCaptureSession)
+    /// Update the current device position (called from RoomCaptureSession)
     func updatePosition(_ position: SIMD3<Float>) {
         currentPosition = position
     }
@@ -124,29 +174,43 @@ final class WiFiSignalManager: NSObject, ObservableObject {
     func clearSamples() {
         samples.removeAll()
         sampleCount = 0
-        currentRSSI = nil
+        currentQuality = nil
         currentSSID = nil
+        currentLatencyMs = nil
     }
 
-    /// Check if WiFi tracking is available on this device
+    /// Check if WiFi tracking is available
     var isAvailable: Bool {
-        // WiFi info requires location permission on iOS
-        return CLLocationManager.locationServicesEnabled()
+        CLLocationManager.locationServicesEnabled()
     }
 
-    // MARK: - Private Methods
+    // For legacy compatibility
+    var currentRSSI: Int? {
+        currentQuality?.estimatedRSSI
+    }
+
+    // MARK: - Private Setup
 
     private func setupLocationManager() {
         locationManager = CLLocationManager()
         locationManager?.delegate = self
-
-        // Check current authorization status
         updateAuthorizationStatus()
+    }
+
+    private func setupNetworkMonitor() {
+        networkMonitor = NWPathMonitor(requiredInterfaceType: .wifi)
+        networkMonitor?.pathUpdateHandler = { [weak self] path in
+            Task { @MainActor in
+                if path.status == .satisfied {
+                    self?.fetchCurrentWiFiInfo()
+                }
+            }
+        }
+        networkMonitor?.start(queue: monitorQueue)
     }
 
     private func updateAuthorizationStatus() {
         guard let manager = locationManager else { return }
-
         switch manager.authorizationStatus {
         case .authorizedWhenInUse, .authorizedAlways:
             isAuthorized = true
@@ -155,88 +219,65 @@ final class WiFiSignalManager: NSObject, ObservableObject {
         }
     }
 
+    // MARK: - Sampling
+
     private func takeSample() {
-        // Get current WiFi info
-        fetchCurrentWiFiInfo { [weak self] ssid, bssid, rssi in
-            guard let self = self else { return }
-
+        // Measure latency first (this is our actual signal quality proxy)
+        latencyMeasurer?.measureLatency { [weak self] latencyMs in
             Task { @MainActor in
-                self.currentSSID = ssid
-                self.currentRSSI = rssi
+                guard let self = self else { return }
 
-                // Only save sample if we have valid data
-                if let rssi = rssi {
-                    let sample = WiFiSample(
-                        id: UUID(),
-                        timestamp: Date(),
-                        ssid: ssid,
-                        bssid: bssid,
-                        rssi: rssi,
-                        position: WiFiSample.Position(
-                            x: self.currentPosition.x,
-                            y: self.currentPosition.y,
-                            z: self.currentPosition.z
-                        )
+                self.currentLatencyMs = latencyMs
+                let quality = WiFiSample.SignalQuality.from(latencyMs: latencyMs)
+                self.currentQuality = quality
+
+                // Create sample with current position
+                let sample = WiFiSample(
+                    id: UUID(),
+                    timestamp: Date(),
+                    ssid: self.currentSSID,
+                    bssid: nil,  // Not reliably available
+                    signalQuality: quality,
+                    latencyMs: latencyMs,
+                    position: WiFiSample.Position(
+                        x: self.currentPosition.x,
+                        y: self.currentPosition.y,
+                        z: self.currentPosition.z
                     )
-                    self.samples.append(sample)
-                    self.sampleCount = self.samples.count
-                }
+                )
+                self.samples.append(sample)
+                self.sampleCount = self.samples.count
+
+                #if DEBUG
+                print("📶 WiFi Sample: \(quality.rawValue) (\(latencyMs ?? -1)ms) at (\(self.currentPosition.x), \(self.currentPosition.y), \(self.currentPosition.z))")
+                #endif
             }
         }
     }
 
-    private func fetchCurrentWiFiInfo(completion: @escaping (String?, String?, Int?) -> Void) {
-        // Method 1: Use NEHotspotNetwork (iOS 14+)
+    private func fetchCurrentWiFiInfo() {
+        // Method 1: NEHotspotNetwork (iOS 14+) - this is what Apple allows
         if #available(iOS 14.0, *) {
             NEHotspotNetwork.fetchCurrent { [weak self] network in
-                guard let self = self else { return }
-                if let network = network {
-                    // Note: RSSI is not directly available from NEHotspotNetwork
-                    // We'll use a simulated value or get it from other sources
-                    completion(network.ssid, network.bssid, self.estimateRSSI())
-                } else {
-                    // Fallback to legacy method
-                    Task { @MainActor in
-                        self.fetchWiFiInfoLegacy(completion: completion)
-                    }
+                Task { @MainActor in
+                    self?.currentSSID = network?.ssid
                 }
             }
         } else {
-            fetchWiFiInfoLegacy(completion: completion)
+            // Fallback for older iOS
+            fetchWiFiInfoLegacy()
         }
     }
 
-    @MainActor
-    private func fetchWiFiInfoLegacy(completion: @escaping (String?, String?, Int?) -> Void) {
-        // Legacy method using CNCopyCurrentNetworkInfo
-        var ssid: String?
-        var bssid: String?
-
+    private func fetchWiFiInfoLegacy() {
         if let interfaces = CNCopySupportedInterfaces() as? [String] {
             for interface in interfaces {
                 if let networkInfo = CNCopyCurrentNetworkInfo(interface as CFString) as? [String: Any] {
-                    ssid = networkInfo[kCNNetworkInfoKeySSID as String] as? String
-                    bssid = networkInfo[kCNNetworkInfoKeyBSSID as String] as? String
+                    currentSSID = networkInfo[kCNNetworkInfoKeySSID as String] as? String
                     break
                 }
             }
         }
-
-        completion(ssid, bssid, estimateRSSI())
-    }
-
-    /// Estimate RSSI (actual RSSI requires private APIs or CoreWLAN on macOS)
-    /// On iOS, we can't get real RSSI without private APIs
-    /// This returns a simulated value for demonstration
-    nonisolated private func estimateRSSI() -> Int {
-        // In a real app, you might:
-        // 1. Use private APIs (not App Store safe)
-        // 2. Use a network speed test as proxy
-        // 3. Request from a companion macOS app
-
-        // For now, return a random value in typical range for demonstration
-        // In production, you'd want actual signal data
-        return Int.random(in: -80 ... -40)
     }
 }
 
@@ -249,12 +290,12 @@ extension WiFiSignalManager: CLLocationManagerDelegate {
             let wasAuthorized = self.isAuthorized
             self.updateAuthorizationStatus()
 
-            // Auto-enable if permission was just granted and we were pending
             if !wasAuthorized && self.isAuthorized && self.pendingEnable {
                 self.pendingEnable = false
                 self.isEnabled = true
-                // Notify observers that we're now enabled
                 NotificationCenter.default.post(name: .wifiTrackingDidEnable, object: nil)
+                // Fetch network info now that we have permission
+                self.fetchCurrentWiFiInfo()
             }
         }
     }
@@ -264,12 +305,11 @@ extension WiFiSignalManager: CLLocationManagerDelegate {
             let wasAuthorized = self.isAuthorized
             self.updateAuthorizationStatus()
 
-            // Auto-enable if permission was just granted and we were pending
             if !wasAuthorized && self.isAuthorized && self.pendingEnable {
                 self.pendingEnable = false
                 self.isEnabled = true
-                // Notify observers that we're now enabled
                 NotificationCenter.default.post(name: .wifiTrackingDidEnable, object: nil)
+                self.fetchCurrentWiFiInfo()
             }
         }
     }
@@ -281,28 +321,82 @@ extension Notification.Name {
     static let wifiTrackingDidEnable = Notification.Name("wifiTrackingDidEnable")
 }
 
-// MARK: - WiFi Sample Statistics
+// MARK: - Latency Measurer
+
+/// Measures network latency as a proxy for WiFi signal quality
+/// This is a legitimate way to estimate signal quality without private APIs
+private final class LatencyMeasurer: @unchecked Sendable {
+
+    // Use reliable endpoints for latency measurement
+    private let testEndpoints = [
+        "https://www.apple.com",
+        "https://www.google.com",
+        "https://1.1.1.1"
+    ]
+
+    private let session: URLSession
+
+    init() {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 5.0
+        config.timeoutIntervalForResource = 5.0
+        config.waitsForConnectivity = false
+        self.session = URLSession(configuration: config)
+    }
+
+    /// Measure network latency in milliseconds
+    /// - Parameter completion: Callback with latency in ms, or nil if unreachable
+    func measureLatency(completion: @escaping (Double?) -> Void) {
+        guard let endpoint = testEndpoints.randomElement(),
+              let url = URL(string: endpoint) else {
+            completion(nil)
+            return
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "HEAD"  // Minimal data transfer
+        request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+
+        let startTime = CFAbsoluteTimeGetCurrent()
+
+        let task = session.dataTask(with: request) { _, response, error in
+            if error != nil {
+                completion(nil)
+                return
+            }
+
+            guard let httpResponse = response as? HTTPURLResponse,
+                  (200...399).contains(httpResponse.statusCode) else {
+                completion(nil)
+                return
+            }
+
+            let endTime = CFAbsoluteTimeGetCurrent()
+            let latencyMs = (endTime - startTime) * 1000.0
+            completion(latencyMs)
+        }
+        task.resume()
+    }
+}
+
+// MARK: - WiFi Sample Statistics (Legacy Compatibility)
 
 extension Array where Element == WiFiSample {
 
-    /// Average signal strength
     var averageRSSI: Int? {
         guard !isEmpty else { return nil }
         let sum = reduce(0) { $0 + $1.rssi }
         return sum / count
     }
 
-    /// Minimum signal strength (weakest)
     var minRSSI: Int? {
         self.min(by: { $0.rssi < $1.rssi })?.rssi
     }
 
-    /// Maximum signal strength (strongest)
     var maxRSSI: Int? {
         self.max(by: { $0.rssi < $1.rssi })?.rssi
     }
 
-    /// Group samples by signal quality
     var qualityDistribution: [WiFiSample.SignalQuality: Int] {
         var distribution: [WiFiSample.SignalQuality: Int] = [:]
         for sample in self {
@@ -311,20 +405,17 @@ extension Array where Element == WiFiSample {
         return distribution
     }
 
-    /// Summary string
     var summary: String {
         guard !isEmpty else { return "No WiFi data" }
 
-        var parts: [String] = []
-        parts.append("\(count) samples")
+        let dist = qualityDistribution
+        var parts: [String] = ["\(count) samples"]
 
-        if let avg = averageRSSI {
-            parts.append("avg: \(avg) dBm")
-        }
-        if let min = minRSSI, let max = maxRSSI {
-            parts.append("range: \(min) to \(max) dBm")
-        }
+        if let excellent = dist[.excellent], excellent > 0 { parts.append("🟢\(excellent)") }
+        if let good = dist[.good], good > 0 { parts.append("🟡\(good)") }
+        if let fair = dist[.fair], fair > 0 { parts.append("🟠\(fair)") }
+        if let poor = dist[.poor], poor > 0 { parts.append("🔴\(poor)") }
 
-        return parts.joined(separator: ", ")
+        return parts.joined(separator: " ")
     }
 }

@@ -9,5 +9,5 @@
 
 "NSLocationWhenInUseUsageDescription" = "需要位置访问权限以在房间扫描期间追踪 WiFi 信号强度。这允许映射整个扫描空间的 WiFi 覆盖范围。您的位置数据仅在本地使用，不会共享。";
 
-"CFBundleDisplayName" = "房间规划";
+"CFBundleDisplayName" = "Sentinel";
 "CFBundleName" = "房间规划";
