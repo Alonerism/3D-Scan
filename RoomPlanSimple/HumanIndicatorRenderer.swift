@@ -364,8 +364,9 @@ final class HumanOverlayView: UIView {
     }
     
     /// Check if this overlay is stale (hasn't been updated recently)
+    /// **FIX**: Reduced from 500ms to 150ms to prevent ghost duplicates
     var isStale: Bool {
-        return CACurrentMediaTime() - lastUpdateTime > 0.5  // 500ms timeout
+        return CACurrentMediaTime() - lastUpdateTime > 0.15  // 150ms timeout
     }
     
     override var frame: CGRect {
@@ -806,7 +807,9 @@ final class HumanDetectionOverlayView: UIView {
     }
 
     func updateStatus(_ text: String) {
-        statusLabel.text = "  \(text)  "
+        // Append metrics summary if debug mode is on
+        let metricsStr = debugMode ? " | \(TrackingMetrics.shared.summary)" : ""
+        statusLabel.text = "  \(text)\(metricsStr)  "
         statusLabel.isHidden = !isEnabled
     }
 

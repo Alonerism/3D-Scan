@@ -263,20 +263,26 @@ final class MotionStateMachine {
 // MARK: - Tracked Object Filter Bundle (Lightweight)
 
 /// Lightweight filter bundle - uses less memory than full One Euro filters
+/// **FIX**: Smoothing now uses correct alpha: output = alpha * new + (1-alpha) * old
+/// Higher alpha = more responsive; Lower alpha = more smooth
 final class TrackedObjectFilters {
     // Use lightweight bbox filter (simple EMA instead of One Euro)
     private var lastBbox: CGRect?
-    private let bboxSmoothingFactor: CGFloat = 0.35  // Lower = smoother
+    
+    /// Alpha for EMA: 0.2 = 20% new + 80% old (smooth), 0.8 = responsive
+    /// **FIX**: Was inverted before. Now correctly: low alpha = smooth
+    private let bboxAlpha: CGFloat = 0.3  // Smooth but responsive
     
     let poseFilter: PoseKeypointFilter
     let motionState: MotionStateMachine
     
     // Simple distance smoother
     private var lastDistance: Float?
-    private let distanceSmoothingFactor: Float = 0.3
+    private let distanceAlpha: Float = 0.25  // Distance should be very smooth
     
-    // Simple velocity history (just last 3 values)
-    private var velocityHistory: [CGPoint] = []
+    // Velocity EMA for prediction
+    private var smoothedVelocity: CGPoint = .zero
+    private let velocityAlpha: CGFloat = 0.4  // More responsive for prediction
     
     /// Frames since last detection - for persistence
     var framesSinceDetection: Int = 0
@@ -290,59 +296,62 @@ final class TrackedObjectFilters {
         self.motionState = MotionStateMachine()
     }
     
-    /// Filter bounding box with simple EMA
+    /// Filter bounding box with EMA: output = alpha * new + (1-alpha) * old
     func filterBbox(_ bbox: CGRect, timestamp: Double) -> CGRect {
         guard let last = lastBbox else {
             lastBbox = bbox
             return bbox
         }
         
-        let f = bboxSmoothingFactor
+        // **FIX**: Correct EMA formula
+        let a = bboxAlpha
         let filtered = CGRect(
-            x: last.origin.x * f + bbox.origin.x * (1 - f),
-            y: last.origin.y * f + bbox.origin.y * (1 - f),
-            width: last.width * f + bbox.width * (1 - f),
-            height: last.height * f + bbox.height * (1 - f)
+            x: a * bbox.origin.x + (1 - a) * last.origin.x,
+            y: a * bbox.origin.y + (1 - a) * last.origin.y,
+            width: a * bbox.width + (1 - a) * last.width,
+            height: a * bbox.height + (1 - a) * last.height
         )
         lastBbox = filtered
         return filtered
     }
     
-    /// Filter distance with simple EMA
+    /// Filter distance with EMA + outlier rejection
     func filterDistance(_ distance: Float, timestamp: Double) -> Float {
         guard let last = lastDistance else {
             lastDistance = distance
             return distance
         }
         
-        // Reject outliers (sudden large jumps)
+        // Reject outliers (sudden large jumps > 2m)
         if abs(distance - last) > 2.0 {
             return last
         }
         
-        let filtered = last * distanceSmoothingFactor + distance * (1 - distanceSmoothingFactor)
+        // **FIX**: Correct EMA formula
+        let filtered = distanceAlpha * distance + (1 - distanceAlpha) * last
         lastDistance = filtered
         return filtered
     }
     
-    /// Smooth velocity with simple averaging
+    /// Smooth velocity with EMA (returns smoothed value)
     func smoothVelocity(_ velocity: CGPoint) -> CGPoint {
-        velocityHistory.append(velocity)
-        if velocityHistory.count > 3 {
-            velocityHistory.removeFirst()
-        }
-        
-        guard !velocityHistory.isEmpty else { return velocity }
-        
-        let sumX = velocityHistory.reduce(0) { $0 + $1.x }
-        let sumY = velocityHistory.reduce(0) { $0 + $1.y }
-        return CGPoint(x: sumX / CGFloat(velocityHistory.count), y: sumY / CGFloat(velocityHistory.count))
+        let a = velocityAlpha
+        smoothedVelocity = CGPoint(
+            x: a * velocity.x + (1 - a) * smoothedVelocity.x,
+            y: a * velocity.y + (1 - a) * smoothedVelocity.y
+        )
+        return smoothedVelocity
+    }
+    
+    /// Get current smoothed velocity for prediction
+    var currentVelocity: CGPoint {
+        return smoothedVelocity
     }
     
     func reset() {
         lastBbox = nil
         lastDistance = nil
-        velocityHistory.removeAll()
+        smoothedVelocity = .zero
         poseFilter.reset()
         motionState.reset()
         framesSinceDetection = 0

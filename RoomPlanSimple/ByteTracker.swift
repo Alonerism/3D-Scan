@@ -230,20 +230,21 @@ class ByteTracker {
     // MARK: - Configuration
     
     struct Config {
-        var trackHighThresh: Float = 0.45     // High confidence threshold (lowered for better recall)
-        var trackLowThresh: Float = 0.15      // Low confidence threshold
-        var newTrackThresh: Float = 0.5       // Threshold to create new track (lowered)
-        var matchThresh: Float = 0.7          // IoU threshold for matching (slightly relaxed)
-        var trackBuffer: Int = 15             // Frames to keep lost tracks (reduced from 45)
-        var minBoxArea: Float = 10            // Minimum box area (pixels²)
-        var persistenceBuffer: Int = 2        // Frames to show track after detection loss (reduced from 8)
+        var trackHighThresh: Float = 0.35     // High confidence threshold
+        var trackLowThresh: Float = 0.15      // Low confidence threshold  
+        var newTrackThresh: Float = 0.25      // **FIX**: Must be <= confidenceThreshold to not miss far detections
+        var matchThresh: Float = 0.4          // IoU threshold - relaxed for fast motion
+        var trackBuffer: Int = 20             // Frames to keep lost tracks
+        var minBoxArea: Float = 0.001         // Min normalized area (for far-away people)
+        var persistenceBuffer: Int = 1        // **FIX**: Reduced to prevent duplicates
         
         static let `default` = Config()
         
         // More aggressive tracking for fast-moving subjects
         static let responsive = Config(
-            trackHighThresh: 0.4,
-            matchThresh: 0.6,
+            trackHighThresh: 0.3,
+            newTrackThresh: 0.2,
+            matchThresh: 0.35,
             trackBuffer: 30
         )
     }

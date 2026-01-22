@@ -37,19 +37,19 @@ final class YOLOv8DetectionProvider: HumanDetectionProvider {
     
     struct YOLOConfig {
         var inputSize: CGSize = CGSize(width: 640, height: 640)
-        var confidenceThreshold: Float = 0.35      // Lower threshold to catch more humans
-        var iouThreshold: Float = 0.45             // IoU threshold for NMS
+        var confidenceThreshold: Float = 0.15     // **FIX**: Lowered to catch far-away people
+        var iouThreshold: Float = 0.5             // NMS threshold (higher = more detections pass)
         var usePoseModel: Bool = true
-        var maxDetections: Int = 15                // Allow more detections
+        var maxDetections: Int = 20               // Allow more detections
         
         static let `default` = YOLOConfig()
-        static let fast = YOLOConfig(inputSize: CGSize(width: 320, height: 320), confidenceThreshold: 0.4)
+        static let fast = YOLOConfig(inputSize: CGSize(width: 320, height: 320), confidenceThreshold: 0.35)
         
-        // Tactical config for riot shield - balanced precision/recall
+        // Tactical config for riot shield - high recall
         static let tactical = YOLOConfig(
-            confidenceThreshold: 0.35,             // 35% - catches more humans
-            iouThreshold: 0.45,                    // Standard NMS threshold
-            maxDetections: 15
+            confidenceThreshold: 0.15,            // Low - catches far-away people
+            iouThreshold: 0.5,                    // Higher NMS = more detections survive
+            maxDetections: 20
         )
     }
     
@@ -289,6 +289,10 @@ final class YOLOv8DetectionProvider: HumanDetectionProvider {
         timestamp: TimeInterval,
         cameraTransform: simd_float4x4?
     ) {
+        // Start metrics
+        TrackingMetrics.shared.frameStart()
+        TrackingMetrics.shared.inferenceStart()
+        
         var detections: [Detection] = []
         
         // Run YOLOv8 if available
@@ -310,11 +314,31 @@ final class YOLOv8DetectionProvider: HumanDetectionProvider {
             }
         }
         
+        TrackingMetrics.shared.inferenceEnd()
+        
         // Update ByteTracker with timestamp for proper filtering
         let trackedObjects = tracker.update(detections: detections, timestamp: timestamp)
         
-        // Convert to DetectedHuman using SMOOTHED values from tracker
+        // Update tracker metrics
+        TrackingMetrics.shared.updateTrackerMetrics(
+            detectionCount: detections.count,
+            trackIDs: trackedObjects.map { $0.trackID }
+        )
+        
+        // Estimate display latency for prediction (typically 1-2 frames ≈ 33-66ms at 30fps)
+        let predictionFrames: CGFloat = 1.5  // Compensate for ~1.5 frame delay
+        
+        // Convert to DetectedHuman using SMOOTHED + PREDICTED values
         let humans = trackedObjects.map { track -> DetectedHuman in
+            // **FIX**: Apply velocity prediction to compensate for display latency
+            // Predict where the person will be when this frame is displayed
+            let predictedBbox = CGRect(
+                x: track.smoothedBbox.origin.x + track.smoothedVelocity.x * predictionFrames,
+                y: track.smoothedBbox.origin.y + track.smoothedVelocity.y * predictionFrames,
+                width: track.smoothedBbox.width,
+                height: track.smoothedBbox.height
+            )
+            
             // Use raw bbox for coordinate conversion reference
             let screenBox = VisionCoordinateConverter.convertToScreen(
                 normalizedRect: track.bbox,
@@ -322,9 +346,9 @@ final class YOLOv8DetectionProvider: HumanDetectionProvider {
                 imageSize: imageSize
             )
             
-            // Use SMOOTHED (One Euro filtered) bbox for actual display
+            // Use PREDICTED bbox for actual display to reduce perceived lag
             let smoothedScreenBox = VisionCoordinateConverter.convertToScreen(
-                normalizedRect: track.smoothedBbox,
+                normalizedRect: predictedBbox,
                 viewSize: viewSize,
                 imageSize: imageSize
             )
@@ -353,6 +377,11 @@ final class YOLOv8DetectionProvider: HumanDetectionProvider {
                 smoothedDistanceMeters: smoothedDistance,
                 poseKeypoints: poseKeypoints
             )
+        }
+        
+        // Log metrics periodically
+        if frameCounter % 60 == 0 {
+            print(TrackingMetrics.shared.detailedSummary)
         }
         
         // Notify delegate on main thread
