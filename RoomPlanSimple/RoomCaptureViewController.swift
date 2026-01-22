@@ -89,6 +89,13 @@ class RoomCaptureViewController: UIViewController, RoomCaptureViewDelegate, Room
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        
+        #if DEBUG
+        let detHasCompiled = Bundle.main.url(forResource: "yolov8n", withExtension: "mlmodelc") != nil
+        let poseHasCompiled = Bundle.main.url(forResource: "yolov8n-pose", withExtension: "mlmodelc") != nil
+        print("🔎 [ScanScreen] YOLO bundle check (compiled): yolov8n.mlmodelc=\(detHasCompiled) yolov8n-pose.mlmodelc=\(poseHasCompiled)")
+        #endif
+        
         startSession()
     }
 
@@ -334,6 +341,11 @@ class RoomCaptureViewController: UIViewController, RoomCaptureViewDelegate, Room
         let overlay = HumanDetectionOverlayView()
         overlay.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(overlay)
+        view.bringSubviewToFront(overlay)
+        
+        #if DEBUG
+        print("👁️ setupHumanDetection(): HumanDetectionOverlayView added to RoomCaptureViewController.view")
+        #endif
 
         NSLayoutConstraint.activate([
             overlay.topAnchor.constraint(equalTo: view.topAnchor),
@@ -353,18 +365,36 @@ class RoomCaptureViewController: UIViewController, RoomCaptureViewDelegate, Room
         overlay.onDebugToggle = { [weak self] in
             self?.humanDetectionManager.toggleDebugOverlay()
         }
+        
+        // Configure pose toggle callback
+        overlay.onPoseToggle = { [weak self] in
+            self?.humanDetectionManager.togglePoseSkeleton()
+        }
 
         // Configure human detection manager callback
         humanDetectionManager.onHumansUpdated = { [weak self] humans in
             guard let self = self else { return }
-            self.humanOverlayView?.updateIndicators(for: humans, in: nil)
+            // Get image size from current AR frame if available
+            var imageSize = CGSize(width: 1920, height: 1080) // Default
+            if let arSession = self.roomCaptureView?.captureSession.arSession,
+               let frame = arSession.currentFrame {
+                let width = CVPixelBufferGetWidth(frame.capturedImage)
+                let height = CVPixelBufferGetHeight(frame.capturedImage)
+                imageSize = CGSize(width: width, height: height)
+            }
+            
+            self.humanOverlayView?.updateIndicators(
+                for: humans,
+                in: nil,
+                viewSize: self.view.bounds.size,
+                imageSize: imageSize
+            )
             self.humanOverlayView?.updateStatus(self.humanDetectionManager.summary)
         }
     }
     
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        // Update view size for coordinate conversion
         humanDetectionManager.setViewSize(view.bounds.size)
     }
 

@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		213F69B22A128836000BE6B0 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 213F69B02A128836000BE6B0 /* LaunchScreen.storyboard */; };
 		71B6638528D0CABC00635A15 /* UnsupportedDevice.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 71B6638328D0CABC00635A15 /* UnsupportedDevice.storyboard */; };
+		C2B1A0F9E8D7C6B5A4F3E2D1 /* yolov8n.mlpackage in Resources */ = {isa = PBXBuildFile; fileRef = D1E2F3A4B5C6D7E8F9A0B1C2 /* yolov8n.mlpackage */; };
+		E5D4C3B2A1908F7E6D5C4B3A /* yolov8n-pose.mlpackage in Resources */ = {isa = PBXBuildFile; fileRef = A3B4C5D6E7F8091A2B3C4D5E /* yolov8n-pose.mlpackage */; };
 		ACEF94B12820AD2300776A9D /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACEF94B02820AD2300776A9D /* AppDelegate.swift */; };
 		ACEF94B32820AD2300776A9D /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACEF94B22820AD2300776A9D /* SceneDelegate.swift */; };
 		ACEF94B52820AD2300776A9D /* RoomCaptureViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACEF94B42820AD2300776A9D /* RoomCaptureViewController.swift */; };
@@ -44,6 +46,9 @@
 		CC000001DEADBEEF00000027 /* HumanDetectionConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC000002DEADBEEF00000027 /* HumanDetectionConfig.swift */; };
 		CC000001DEADBEEF00000028 /* HumanDetectionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC000002DEADBEEF00000028 /* HumanDetectionManager.swift */; };
 		CC000001DEADBEEF00000029 /* HumanIndicatorRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC000002DEADBEEF00000029 /* HumanIndicatorRenderer.swift */; };
+		CC000001DEADBEEF00000030 /* ByteTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC000002DEADBEEF00000030 /* ByteTracker.swift */; };
+		CC000001DEADBEEF00000031 /* YOLOv8DetectionProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC000002DEADBEEF00000031 /* YOLOv8DetectionProvider.swift */; };
+		CC000001DEADBEEF00000032 /* TrackingFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC000002DEADBEEF00000032 /* TrackingFilters.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -69,6 +74,8 @@
 		21618BD02EE30B690023823F /* RoomPlanSimple.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RoomPlanSimple.entitlements; sourceTree = "<group>"; };
 		21B841932EE1FF7B00502C5E /* RoomPlanSimpleUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RoomPlanSimpleUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		21B841A62EE200CA00502C5E /* RoomPlanSimpleTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RoomPlanSimpleTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A3B4C5D6E7F8091A2B3C4D5E /* yolov8n-pose.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; path = "RoomPlanSimple/yolov8n-pose.mlpackage"; sourceTree = "<group>"; };
+		D1E2F3A4B5C6D7E8F9A0B1C2 /* yolov8n.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; path = "RoomPlanSimple/yolov8n.mlpackage"; sourceTree = "<group>"; };
 		35A95C3C90A8D7FA01AA694A /* SampleCode.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = SampleCode.xcconfig; path = Configuration/SampleCode.xcconfig; sourceTree = "<group>"; };
 		71B6638428D0CABC00635A15 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/UnsupportedDevice.storyboard; sourceTree = "<group>"; };
 		ACEF94AD2820AD2300776A9D /* RoomPlanSimple.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RoomPlanSimple.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -121,6 +128,9 @@
 		CC000002DEADBEEF00000027 /* HumanDetectionConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HumanDetectionConfig.swift; sourceTree = "<group>"; };
 		CC000002DEADBEEF00000028 /* HumanDetectionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HumanDetectionManager.swift; sourceTree = "<group>"; };
 		CC000002DEADBEEF00000029 /* HumanIndicatorRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HumanIndicatorRenderer.swift; sourceTree = "<group>"; };
+		CC000002DEADBEEF00000030 /* ByteTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ByteTracker.swift; sourceTree = "<group>"; };
+		CC000002DEADBEEF00000031 /* YOLOv8DetectionProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YOLOv8DetectionProvider.swift; sourceTree = "<group>"; };
+		CC000002DEADBEEF00000032 /* TrackingFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackingFilters.swift; sourceTree = "<group>"; };
 		CD4891E2C9F3F7012DE25B49 /* LICENSE.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = LICENSE.txt; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -166,6 +176,8 @@
 			isa = PBXGroup;
 			children = (
 				05C7567A6B268FC70FFB0FCC /* README.md */,
+				D1E2F3A4B5C6D7E8F9A0B1C2 /* yolov8n.mlpackage */,
+				A3B4C5D6E7F8091A2B3C4D5E /* yolov8n-pose.mlpackage */,
 				ACEF94AF2820AD2300776A9D /* RoomPlanSimple */,
 				21B841942EE1FF7B00502C5E /* RoomPlanSimpleUITests */,
 				21B841A72EE200CA00502C5E /* RoomPlanSimpleTests */,
@@ -221,6 +233,9 @@
 				CC000002DEADBEEF00000027 /* HumanDetectionConfig.swift */,
 				CC000002DEADBEEF00000028 /* HumanDetectionManager.swift */,
 				CC000002DEADBEEF00000029 /* HumanIndicatorRenderer.swift */,
+				CC000002DEADBEEF00000030 /* ByteTracker.swift */,
+				CC000002DEADBEEF00000031 /* YOLOv8DetectionProvider.swift */,
+				CC000002DEADBEEF00000032 /* TrackingFilters.swift */,
 				CC000003DEADBEEF00000015 /* Localizable.strings */,
 				CC000003DEADBEEF00000016 /* InfoPlist.strings */,
 				ACEF94B62820AD2300776A9D /* Main.storyboard */,
@@ -377,6 +392,8 @@
 			files = (
 				71B6638528D0CABC00635A15 /* UnsupportedDevice.storyboard in Resources */,
 				213F69B22A128836000BE6B0 /* LaunchScreen.storyboard in Resources */,
+				C2B1A0F9E8D7C6B5A4F3E2D1 /* yolov8n.mlpackage in Resources */,
+				E5D4C3B2A1908F7E6D5C4B3A /* yolov8n-pose.mlpackage in Resources */,
 				ACEF94BA2820AD2400776A9D /* Assets.xcassets in Resources */,
 				ACEF94B82820AD2300776A9D /* Main.storyboard in Resources */,
 				CC000001DEADBEEF00000015 /* Localizable.strings in Resources */,
@@ -436,6 +453,9 @@
 				CC000001DEADBEEF00000027 /* HumanDetectionConfig.swift in Sources */,
 				CC000001DEADBEEF00000028 /* HumanDetectionManager.swift in Sources */,
 				CC000001DEADBEEF00000029 /* HumanIndicatorRenderer.swift in Sources */,
+				CC000001DEADBEEF00000030 /* ByteTracker.swift in Sources */,
+				CC000001DEADBEEF00000031 /* YOLOv8DetectionProvider.swift in Sources */,
+				CC000001DEADBEEF00000032 /* TrackingFilters.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -764,7 +784,8 @@
 				);
 				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = trahe.eu.RoomPlanSimple.simple;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				INFOPLIST_KEY_CFBundleDisplayName = VOVA;
+				PRODUCT_NAME = VOVA;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = iphoneos;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -799,7 +820,8 @@
 				);
 				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = trahe.eu.RoomPlanSimple.simple;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				INFOPLIST_KEY_CFBundleDisplayName = VOVA;
+				PRODUCT_NAME = VOVA;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = iphoneos;
 				SWIFT_EMIT_LOC_STRINGS = YES;

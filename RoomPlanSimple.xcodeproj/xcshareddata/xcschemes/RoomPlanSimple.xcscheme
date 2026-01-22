@@ -15,7 +15,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "ACEF94AC2820AD2300776A9D"
-               BuildableName = "RoomPlanSimple.app"
+               BuildableName = "VOVA.app"
                BlueprintName = "RoomPlanSimple"
                ReferencedContainer = "container:RoomPlanSimple.xcodeproj">
             </BuildableReference>
@@ -67,7 +67,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "ACEF94AC2820AD2300776A9D"
-            BuildableName = "RoomPlanSimple.app"
+            BuildableName = "VOVA.app"
             BlueprintName = "RoomPlanSimple"
             ReferencedContainer = "container:RoomPlanSimple.xcodeproj">
          </BuildableReference>
@@ -84,7 +84,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "ACEF94AC2820AD2300776A9D"
-            BuildableName = "RoomPlanSimple.app"
+            BuildableName = "VOVA.app"
             BlueprintName = "RoomPlanSimple"
             ReferencedContainer = "container:RoomPlanSimple.xcodeproj">
          </BuildableReference>
